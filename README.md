@@ -34,6 +34,15 @@
 
 ---
 
+> [!IMPORTANT]
+> **WAPR model weight update**
+>
+> After consulting with our collaborators, we will replace all four official WAPR model weights and update their license and download process. Official weight downloads will be temporarily unavailable during the transition. We expect to complete the update within about two weeks.
+>
+> The official Hugging Face repository will then offer only the new weights. Read and accept the new license, then request access. Once approved, you can download the weights. We will publish the request link and full license alongside the new weights.
+>
+> Setup and examples that need to download these weights may be affected during the transition.
+
 WAPR refines the 6D pose of an object absent from pose-model training. Provide RGB-D, camera intrinsics, a metric mesh, and a mask or box. Training covers candidate rotation errors up to 90°. The default recipe uses 12 hypotheses, three WAPR updates, two SAPR updates, and WBPS ranking. A metric mesh is still required at inference.
 
 **Capabilities**
