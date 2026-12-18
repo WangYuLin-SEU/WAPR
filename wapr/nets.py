@@ -16,7 +16,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from wapr import recipe
-from wapr.model_metadata import unpack_engine
+from wapr.model_metadata import METADATA_KEY, unpack_engine, validate_metadata
 from wapr.pose_groups import wbps_group_sizes
 
 
@@ -1631,7 +1631,7 @@ def _load_weights(module, path, kind):
 
     ## Returns
 
-        - Returns None.
+        - Embedded attribution, or None for a plain state dictionary.
 
     ---
 
@@ -1656,7 +1656,7 @@ def _load_weights(module, path, kind):
 
     ## 返回
 
-        - 返回 None。
+        - 返回权重中的署名信息，纯参数字典返回 None。
 
 """
     # Keys that already match this module are kept. Any other layout is renamed onto it.
@@ -1666,7 +1666,9 @@ def _load_weights(module, path, kind):
     load_options = {"map_location": "cpu"}
     if "weights_only" in inspect.signature(torch.load).parameters:
         load_options["weights_only"] = False
-    src = _strip_module(torch.load(path, **load_options))
+    checkpoint = torch.load(path, **load_options)
+    metadata = checkpoint.get(METADATA_KEY) if isinstance(checkpoint, dict) else None
+    src = _strip_module(checkpoint)
     for key in src:
         if key.startswith("encodeAB.5.fc.") or key.startswith("encoderAB.5.fc."):
             raise RuntimeError("checkpoint does not match")
@@ -1690,6 +1692,7 @@ def _load_weights(module, path, kind):
     stem_in = int(module.encoder.stem.down1.conv.weight.shape[1])
     if stem_in != int(module.in_channels):
         raise RuntimeError("checkpoint does not match")
+    return validate_metadata(metadata) if metadata is not None else None
 
 
 class _Engine:
@@ -1721,13 +1724,14 @@ class _Engine:
         max_batch 是输入 A 的 profile 最大值。
 
 """
-    def __init__(self, path, out_names):
+    def __init__(self, path, out_names, expected_metadata=None):
         """
         # Deserialize one engine file and keep its execution context.
 
         ## Args
 
             - path: a native TensorRT engine or WAPR engine container. A failed deserialize raises RuntimeError.
+            - expected_metadata: attribution from the matching checkpoint, when available.
             - out_names: the output tensor names, stored as a list. The input profile read here is A, profile 0. max_batch is that profile's maximum shape at dimension 0.
 
         ## Returns
@@ -1741,6 +1745,7 @@ class _Engine:
         ## 参数
 
             - path: 原生 TensorRT 引擎或 WAPR 引擎封装的路径。反序列化失败时抛出 RuntimeError。
+            - expected_metadata: 对应权重中的署名信息（如有）。
             - out_names: 输出张量名，按列表存下。这里读取的输入 profile 是 A 的 profile 0。max_batch 是该 profile 最大形状的第 0 维。
 
         ## 返回
@@ -1757,6 +1762,13 @@ class _Engine:
         logger = Logger(getattr(Logger, "ERROR"))
         runtime = Runtime(logger)
         blob, self.metadata = unpack_engine(path.read_bytes())
+        # Reject stale exports before creating the CUDA context.
+        # 在创建执行上下文前检查引擎与权重的版本和许可是否一致。
+        if expected_metadata is not None and self.metadata != expected_metadata:
+            raise RuntimeError(
+                f"{path.name} does not match the checkpoint. Rebuild with python -m wapr.export_engines. / "
+                "引擎与权重不匹配，请在当前显卡上运行 python -m wapr.export_engines。"
+            )
         self.engine = runtime.deserialize_cuda_engine(blob)
         if self.engine is None:
             raise RuntimeError("engine")
@@ -1974,7 +1986,7 @@ class NetRunner:
                         path = Path(recipe.engine_file("wbps")).with_name("wbps_batch.engine")
                         if not path.is_file():
                             raise FileNotFoundError("Build the batched WBPS engine on this GPU: python -m wapr.export_batch_engine")
-                        self.batch_engine = _Engine(path, ("within_group", "between_group"))
+                        self.batch_engine = _Engine(path, ("within_group", "between_group"), self.engine.metadata)
                     if count > self.batch_engine.max_batch:
                         raise ValueError("WBPS batch exceeds the engine row capacity")
                     layout = torch.empty((count // group, group, 1), device=A.device, dtype=torch.float32)
@@ -2067,7 +2079,9 @@ def load_net(name, ckpt, engine=None, device="cpu"):
         module = RefineNet(in_ch)
         kind = "refine"
         out_names = ("trans", "rot")
-    _load_weights(module, ckpt, kind)
+    metadata = _load_weights(module, ckpt, kind)
+    if metadata is not None and metadata["model_name"] != name:
+        raise ValueError("Checkpoint model name mismatch / 权重模型名称不匹配: " + name)
     module.to(device)
     module.eval()
     runner_engine = None
@@ -2078,5 +2092,7 @@ def load_net(name, ckpt, engine=None, device="cpu"):
                 "%s FP16 engine is missing: %s. Build it with python -m wapr.export_engines on this GPU."
                 % (name, engine_path)
             )
-        runner_engine = _Engine(engine_path, out_names)
-    return NetRunner(name, module, runner_engine)
+        runner_engine = _Engine(engine_path, out_names, metadata)
+    runner = NetRunner(name, module, runner_engine)
+    runner.metadata = metadata
+    return runner

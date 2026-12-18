@@ -34,14 +34,7 @@
 
 ---
 
-> [!IMPORTANT]
-> **WAPR model weight update**
->
-> After consulting with our collaborators, we will replace all four official WAPR model weights and update their license and download process. Official weight downloads will be temporarily unavailable during the transition. We expect to complete the update within about two weeks.
->
-> The official Hugging Face repository will then offer only the new weights. Read and accept the new license, then request access. Once approved, you can download the weights. We will publish the request link and full license alongside the new weights.
->
-> Setup and examples that need to download these weights may be affected during the transition.
+> **Model weights and example data** · Read the [weight license](WEIGHTS_LICENSE.txt) and [request access on Hugging Face](https://huggingface.co/SEU-WYL/WAPR). Once approved, sign in with the same account to download the files.
 
 WAPR refines the 6D pose of an object absent from pose-model training. Provide RGB-D, camera intrinsics, a metric mesh, and a mask or box. Training covers candidate rotation errors up to 90°. The default recipe uses 12 hypotheses, three WAPR updates, two SAPR updates, and WBPS ranking. A metric mesh is still required at inference.
 
@@ -219,6 +212,7 @@ Use Python 3.10 or newer on Linux or Windows with an NVIDIA GPU and CUDA-enabled
 
 ```bash
 python -m pip install -U wapr
+hf auth login
 python -m wapr.bootstrap --feature core dinov2 det2d sam2
 python -c "from wapr.bootstrap import export_examples; export_examples('wapr_examples')"
 python wapr_examples/02_one_category_one_instance.py
@@ -270,7 +264,7 @@ Windows supports pose and detection examples 01–10. Examples 11–17 and the s
 
 [Authorship and rights](AUTHORS.md) · [yulinwang@seu.edu.cn](mailto:yulinwang@seu.edu.cn).
 
-Code: [LGPL-2.1-only](LICENSE). Four first-party checkpoints: [CC BY-ND 4.0](WEIGHTS_LICENSE.txt), allowing commercial use with its attribution and redistribution conditions; modified weights may not be publicly redistributed under this license. Third-party components retain their own terms: [notices](THIRD_PARTY_NOTICES.txt) · [acknowledgments](https://wangyulin-seu.github.io/wapr/docs/credits.html?lang=en).
+The source code uses [LGPL-2.1-only](LICENSE). The [model weights](WEIGHTS_LICENSE.txt) are for non-commercial use only. Redistribution, including converted copies, is prohibited. Third-party components retain their own terms. [notices](THIRD_PARTY_NOTICES.txt) · [acknowledgments](https://wangyulin-seu.github.io/wapr/docs/credits.html?lang=en).
 
 Enterprise versions and customization: [shopedataset@gmail.com](mailto:shopedataset@gmail.com).
 

@@ -34,14 +34,7 @@
 
 ---
 
-> [!IMPORTANT]
-> **WAPR 模型权重更新公告**
->
-> 经项目合作者协商，我们将更换 WAPR 官方发布的四份模型权重，并同步更新权重许可协议和下载方式。更新期间，官方权重下载将暂时暂停，预计在两周内完成更新。
->
-> 更新完成后，Hugging Face 官方仓库将仅提供新版权重。用户可在阅读并接受新版许可协议后提交访问申请，获批后即可下载。申请入口和完整协议将随新版权重一同公布。
->
-> 更新期间，依赖下载这些权重的环境准备步骤和示例可能受影响。
+> **模型权重与示例数据** · 请阅读[权重许可协议](WEIGHTS_LICENSE.txt)，在 [Hugging Face](https://huggingface.co/SEU-WYL/WAPR) 提交访问申请。获批后，使用同一账号登录即可下载。
 
 WAPR 修正位姿模型训练时未见过的物体的 6D 位姿。输入为 RGB-D、相机内参、米制网格，以及 mask 或框。训练覆盖高达 90° 的候选旋转误差。默认流程使用 12 个候选、三次 WAPR 更新、两次 SAPR 更新，再由 WBPS 排序。推理时仍需提供米制网格。
 
@@ -219,6 +212,7 @@ WBPS 在每个实例的组内选位姿；公开分数取该完整组的 `(100 - 
 
 ```bash
 python -m pip install -U wapr
+hf auth login
 python -m wapr.bootstrap --feature core dinov2 det2d sam2
 python -c "from wapr.bootstrap import export_examples; export_examples('wapr_examples')"
 python wapr_examples/02_one_category_one_instance.py
@@ -270,7 +264,7 @@ Windows 支持位姿与检测示例 01–10。示例 11–17 及当前提供的 
 
 [作者与权益声明](AUTHORS.md) · [yulinwang@seu.edu.cn](mailto:yulinwang@seu.edu.cn)。
 
-代码采用 [LGPL-2.1-only](LICENSE)；四份第一方权重采用 [CC BY-ND 4.0](WEIGHTS_LICENSE.txt)，允许商用，但须遵守署名及再发行条件，本许可不允许公开再发行修改版权重。第三方组件仍适用各自条款：[来源与许可声明](THIRD_PARTY_NOTICES.txt) · [致谢](https://wangyulin-seu.github.io/wapr/docs/credits.html?lang=zh)。
+源码采用 [LGPL-2.1-only](LICENSE)。[模型权重](WEIGHTS_LICENSE.txt)仅限非商业使用，禁止再分发，包括转换后的文件。第三方组件遵循各自许可。[来源与许可声明](THIRD_PARTY_NOTICES.txt) · [致谢](https://wangyulin-seu.github.io/wapr/docs/credits.html?lang=zh)。
 
 企业版本与定制需求：[shopedataset@gmail.com](mailto:shopedataset@gmail.com)。
 

@@ -16,16 +16,16 @@ def weight_metadata(name):
     """Build public attribution using bundled terms. / 使用随包条款生成公开署名。"""
     if name not in MODEL_NAMES:
         raise ValueError("Unknown WAPR model: " + name)
-    license_dir = Path(__file__).resolve().parent / "weight_license"
+    terms = Path(__file__).with_name("weight_license") / "WEIGHTS_LICENSE.txt"
     return {
         "schema_version": 1,
         "model_name": name,
         "model_version": "unversioned",
         "author": "Yulin Wang",
         "copyright": "Copyright (c) 2026 Yulin Wang",
-        "license": "CC-BY-ND-4.0",
-        "license_text": (license_dir / "CC-BY-ND-4.0.txt").read_text(encoding="utf-8"),
-        "license_notice": (license_dir / "WEIGHTS_LICENSE.txt").read_text(encoding="utf-8"),
+        "license": "WAPR Model Weight License",
+        "license_text": terms.read_text(encoding="utf-8"),
+        "license_notice": "Non-commercial use only. No redistribution. / 仅限非商业使用，禁止再分发。",
         "source": "https://github.com/WangYuLin-SEU/WAPR",
     }
 
@@ -43,14 +43,22 @@ def validate_metadata(metadata):
 
 
 def checkpoint_metadata(path, name):
-    """Read attribution or supply it for legacy weights. / 读取署名，兼容旧权重。"""
+    """Read the terms of the supplied checkpoint. / 读取权重文件自身的许可。"""
     import torch
     load_options = {"map_location": "cpu"}
     if "weights_only" in inspect.signature(torch.load).parameters:
         load_options["weights_only"] = True
     checkpoint = torch.load(path, **load_options)
     metadata = checkpoint.get(METADATA_KEY) if isinstance(checkpoint, dict) else None
-    metadata = weight_metadata(name) if metadata is None else validate_metadata(metadata)
+    if metadata is None:
+        # A plain state dictionary does not identify its license.
+        # 纯参数字典未声明许可，保留未指定状态。
+        metadata = weight_metadata(name)
+        metadata["license"] = "Unspecified"
+        metadata["license_text"] = "See the terms supplied with the checkpoint. / 请参阅权重随附条款。"
+        metadata["license_notice"] = metadata["license_text"]
+    else:
+        validate_metadata(metadata)
     if metadata["model_name"] != name:
         raise ValueError("Checkpoint model name differs from export model")
     return metadata

@@ -895,6 +895,12 @@ class WAPREstimator:
                         "%s engine profile %s is obsolete; expected %s. Rebuild locally with "
                         "python -m wapr.export_engines" % (name, actual, expected)
                     )
+        # Use one checkpoint release for refinement and scoring.
+        # 位姿修正与评分应使用同一发行版的权重。
+        releases = {(net.metadata["model_version"], net.metadata["license"]) if net.metadata else None
+                    for net in self.nets.values()}
+        if len(releases) > 1:
+            raise ValueError("Use all four weights from one release. / 请使用同一版本的四份权重。")
         loaded = {name: self.nets[name].engine is not None for name in self.nets}
         batch_score_path = os.path.join(os.path.dirname(os.fspath(recipe.engine_file("wbps"))), "wbps_batch.engine")
         print("WAPR_POSE", {"backend": recipe.resolve_backend(), "fp16_engine": loaded,

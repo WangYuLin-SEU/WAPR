@@ -172,7 +172,7 @@ def track_many_categories_many_instances(estimator, rgb, depth_m, K, instances):
                                        "wbps_tracking.engine")
             if not os.path.isfile(engine_path):
                 raise FileNotFoundError("Run python -m wapr.export_tracking_engine on the inference GPU: " + engine_path)
-            score_engine = _Engine(Path(engine_path), ("within_group", "between_group"))
+            score_engine = _Engine(Path(engine_path), ("within_group", "between_group"), estimator.nets["wbps"].metadata)
             if score_engine.min_batch != group or score_engine.max_batch != max(wbps_group_sizes):
                 raise RuntimeError("Tracking engine profile differs; rebuild wbps_tracking.engine")
             estimator.tracking_score_engine = score_engine

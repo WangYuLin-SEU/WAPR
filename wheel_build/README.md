@@ -4,8 +4,13 @@ WAPR estimates and refines unseen-object 6D poses from RGB-D observations and a 
 
 WAPR 根据 RGB-D 观测与米制物体网格，估计并修正未见物体的 6D 位姿。
 
+[Request access to the weights and example data](https://huggingface.co/SEU-WYL/WAPR). After approval, sign in with the same account. The weights are for non-commercial use only and may not be redistributed.
+
+请在 [Hugging Face](https://huggingface.co/SEU-WYL/WAPR) 申请权重与示例数据的访问权限。获批后，使用同一账号登录。权重仅限非商业使用，禁止再分发。
+
 ```bash
-pip install -U wapr
+python -m pip install -U wapr
+hf auth login
 python -m wapr.bootstrap
 ```
 
