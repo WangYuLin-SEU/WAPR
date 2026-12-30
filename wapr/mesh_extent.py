@@ -51,6 +51,8 @@ def mesh_extent_m(vertices):
     points = np.asarray(vertices, dtype=np.float64)
     if points.ndim != 2 or points.shape[1] < 3 or points.shape[0] == 0:
         raise ValueError("mesh has no vertices")
+    if not np.isfinite(points[:, :3]).all():
+        raise ValueError("mesh vertices must be finite")
     span = points[:, :3].max(axis=0) - points[:, :3].min(axis=0)
     return float(np.linalg.norm(span))
 
